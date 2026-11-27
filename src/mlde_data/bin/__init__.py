@@ -1,6 +1,5 @@
 from dotenv import load_dotenv
 import logging
-import numpy as np
 import os
 from pathlib import Path
 import typer
@@ -27,25 +26,19 @@ def sample(file: Path, output_file: Path, dim: str = "time", force: bool = False
     ds = xr.open_dataset(file)
 
     if dim in ds.dims:
-        # take something from first day of each month
-        doy_mask = ds[dim].dt.day == 1
+        # take 1st, 2nd, and 3rd day of each month
+        # want a run of days for autocorrelation analysis
+        doy_mask = ds[dim].dt.day.isin([1, 2, 3])
         sampled_ds = ds.sel({dim: doy_mask}).load()
-
-        # if covers a long time period, take two years in 10
-        year_mask = (
-            (sampled_ds[f"{dim}.year"] + (sampled_ds[f"{dim}.month"] == 12)) % 10
-        ).isin([0, 5])
-        if np.any(year_mask):
-            sampled_ds = sampled_ds.sel({dim: year_mask})
     else:
         logger.warning(
             f"Dimension {dim} not found in dataset dimensions {ds.dims}. No {dim} sampling applied."
         )
         sampled_ds = ds.load()
 
-    # if ensemble member dimension exists, take only first 3 members
-    if "ensemble_member" in sampled_ds.dims and len(sampled_ds["ensemble_member"]) >= 3:
-        sampled_ds = sampled_ds.isel(ensemble_member=[0, 1, 2])
+    # if ensemble member dimension exists, take only first 2 members
+    if "ensemble_member" in sampled_ds.dims and len(sampled_ds["ensemble_member"]) >= 2:
+        sampled_ds = sampled_ds.isel(ensemble_member=[0, 1])
 
     ds.close()
 
