@@ -29,7 +29,8 @@ def sample(file: Path, output_file: Path, dim: str = "time", force: bool = False
         # take 1st, 2nd, and 3rd day of each month
         # want a run of days for autocorrelation analysis
         doy_mask = ds[dim].dt.day.isin([1, 2, 3])
-        sampled_ds = ds.sel({dim: doy_mask})
+        month_mask = ds[dim].dt.month.isin([12, 3, 6, 9])
+        sampled_ds = ds.sel({dim: (doy_mask & month_mask)})
     else:
         logger.warning(
             f"Dimension {dim} not found in dataset dimensions {ds.dims}. No {dim} sampling applied."
